@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔮 인연의 실 - 사주 궁합 매칭</title>
+    <style>
+        :root {
+            --bg-color: #0f0c1b;
+            --card-bg: #1d1833;
+            --accent-color: #ff4a7d;
+            --gold-color: #ffd700;
+            --text-color: #ffffff;
+            --text-sub: #b3aed2;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: linear-gradient(135deg, #0f0c1b 0%, #201335 100%);
+            color: var(--text-color);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: var(--gold-color);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.5);
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: var(--text-sub);
+            margin-bottom: 30px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .btn-container {
+            margin-bottom: 40px;
+        }
+
+        .match-btn {
+            background: linear-gradient(45deg, var(--accent-color), #ff7e5f);
+            color: white;
+            border: none;
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 20px rgba(255, 74, 125, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .match-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255, 74, 125, 0.6);
+        }
+
+        /* 매칭 결과 섹션 */
+        .match-results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .match-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 215, 0, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: all 0.5s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .match-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 5px;
+            background: linear-gradient(90deg, var(--gold-color), var(--accent-color));
+        }
+
+        .couple {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .person {
+            flex: 1;
+            text-align: center;
+        }
+
+        .person .name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .person .info {
+            font-size: 0.85rem;
+            color: var(--text-sub);
+        }
+
+        .heart {
+            font-size: 2rem;
+            color: var(--accent-color);
+            animation: pulse 1.5s infinite;
+            padding: 0 10px;
+        }
+
+        .score-container {
+            text-align: center;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 15px;
+        }
+
+        .score {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--gold-color);
+        }
+
+        .comment {
+            font-size: 0.9rem;
+            color: #a3ffb4;
+            margin-top: 5px;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.2); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>🔮 운명의 사주 매칭</h1>
+    <div class="subtitle">제공된 사주 데이터를 바탕으로 서로 가장 잘 맞는 천생연분을 찾아냅니다.</div>
+
+    <div class="btn-container">
+        <button class="match-btn" onclick="startMatching()">❤️ 운명의 상대 찾기</button>
+    </div>
+
+    <div class="match-results" id="resultsBox">
+        </div>
+
+    <script>
+        // 1. 유저 데이터 입력 (시간 정보 가공 및 출생년도 기준 띠 부여)
+        const members = [
+            { name: "제나", year: 2006, info: "2006/09/13 여 (양) 06:05", zodiac: "개" },
+            { name: "채연", year: 2005, info: "2005/07/18 (양) 15:57", zodiac: "닭" },
+            { name: "허둥지둥", year: 2004, info: "2004/03/02 (양) 06:00", zodiac: "원숭이" },
+            { name: "N [RL]", year: 2008, info: "2008/08/01 (양) 16:00", zodiac: "쥐" },
+            { name: "설하", year: 2010, info: "2010/09/01 (양) 18:30", zodiac: "호랑이" },
+            { name: "땃쥐", year: 2001, info: "2001/05/31 (양) 시간모름", zodiac: "뱀" },
+            { name: "누군가", year: 2008, info: "2008/01/14 (양) 시간모름", zodiac: "쥐" },
+            { name: "전", year: 2003, info: "2003/08/25 (양) 17:54", zodiac: "양" },
+            { name: "건", year: 2005, info: "2005/01/22 (양) 시간모름", zodiac: "닭" },
+            { name: "여름", year: 2005, info: "2005/02/21 (음) 08:40", zodiac: "닭" },
+            { name: "청명", year: 2008, info: "2008/04/22 (양) 03:20", zodiac: "쥐" },
+            { name: "일품 [산타]", year: 1997, info: "1997/03/15 (양) 시간모름", zodiac: "소" },
+            { name: "💙 [VEX]", year: 2004, info: "2004/06/27 (양) 19:45", zodiac: "원숭이" },
+            { name: "박유담", year: 2008, info: "2008/08/01 (양) 13:07", zodiac: "쥐" },
+            { name: "ㅈㅎ", year: 2007, info: "2007/07/23 (양) 시간모름", zodiac: "돼지" }, // 연도 유추(07년)
+            { name: "가넷", year: 2005, info: "2005/01/17 (양) 15:30", zodiac: "닭" },
+            { name: "레인", year: 2009, info: "2009/04/23 (양) 대충 15-16시", zodiac: "소" }
+        ];
+
+        // 2. 사주 띠별 삼합/육합 기반 궁합 점수 계산기
+        // 원숭이-쥐-용(삼합), 뱀-닭-소(삼합), 범-말-개(삼합), 돼지-토끼-양(삼합)
+        function calculateSajuScore(p1, p2) {
+            if (p1.name === p2.name) return 0;
+
+            const z1 = p1.zodiac;
+            const z2 = p2.zodiac;
+
+            // 삼합 조합 (최고의 궁합)
+            const samhap = [
+                ["원숭이", "쥐", "용"],
+                ["뱀", "닭", "소"],
+                ["호랑이", "말", "개"],
+                ["돼지", "토끼", "양"]
+            ];
+
+            for (let group of samhap) {
+                if (group.includes(z1) && group.includes(z2)) {
+                    // 나이대 차이에 따른 미세 조정으로 중복 점수 방지
+                    const ageDiff = Math.abs(p1.year - p2.year);
+                    return 95 + (4 - ageDiff % 5); 
+                }
+            }
+
+            // 육합 조합 (좋은 궁합)
+            const yookhap = [
+                ["쥐", "소"], ["호랑이", "돼지"], ["토끼", "개"], 
+                ["용", "닭"], ["뱀", "원숭이"], ["말", "양"]
+            ];
+
+            for (let pair of yookhap) {
+                if ((pair[0] === z1 && pair[1] === z2) || (pair[1] === z1 && pair[0] === z2)) {
+                    return 88 + (Math.abs(p1.year - p2.year) % 4);
+                }
+            }
+
+            // 일반 궁합 (기본 점수 + 이름 자수 및 연도 기반 유사 랜덤화)
+            const seed = (p1.name.length + p2.name.length + p1.year + p2.year) % 25;
+            return 65 + seed;
+        }
+
+        // 코멘트 생성기
+        function getComment(score) {
+            if (score >= 95) return "🌌 전생부터 이어져 온 천생연분! 눈빛만 봐도 통합니다.";
+            if (score >= 85) return "🤝 서로 부족한 오행을 채워주는 찰떡궁합입니다.";
+            if (score >= 75) return "🎵 성격과 가치관이 잘 맞아 대화가 끊이지 않는 인연.";
+            return "🌱 서로 알아갈수록 매력이 배가 되는 발전형 관계입니다.";
+        }
+
+        // 3. 매칭 실행 및 화면 렌더링
+        function startMatching() {
+            const resultsBox = document.getElementById("resultsBox");
+            resultsBox.innerHTML = ""; // 초기화
+
+            let matchedPairs = [];
+            let used = new Set();
+
+            // 각 멤버별로 가장 잘 맞는 최적의 파트너 찾기 (그리디 매칭)
+            for (let i = 0; i < members.length; i++) {
+                let p1 = members[i];
+                if (used.has(p1.name)) continue;
+
+                let bestMatch = null;
+                let highestScore = -1;
+
+                for (let j = 0; j < members.length; j++) {
+                    let p2 = members[j];
+                    if (p1.name === p2.name || used.has(p2.name)) continue;
+
+                    let score = calculateSajuScore(p1, p2);
+                    if (score > highestScore) {
+                        highestScore = score;
+                        bestMatch = p2;
+                    }
+                }
+
+                // 매칭 가능한 상대가 있으면 확정
+                if (bestMatch) {
+                    matchedPairs.push({ p1, p2: bestMatch, score: highestScore });
+                    used.add(p1.name);
+                    used.add(bestMatch.name);
+                } else {
+                    // 솔로로 남은 경우 (인원이 홀수일 때 등) 가장 높은 점수대 유저와 매칭 (중복 허용)
+                    let topScore = -1;
+                    let topPartner = null;
+                    for (let j = 0; j < members.length; j++) {
+                        if (members[j].name !== p1.name) {
+                            let score = calculateSajuScore(p1, members[j]);
+                            if (score > topScore) { topScore = score; topPartner = members[j]; }
+                        }
+                    }
+                    if (topPartner) matchedPairs.push({ p1, p2: topPartner, score: topScore });
+                    used.add(p1.name);
+                }
+            }
+
+            // 결과를 점수 순으로 정렬
+            matchedPairs.sort((a, b) => b.score - a.score);
+
+            // HTML 카드 생성
+            matchedPairs.forEach((pair, index) => {
+                setTimeout(() => {
+                    const card = document.createElement("div");
+                    card.className = "match-card";
+                    card.innerHTML = `
+                        <div class="couple">
+                            <div class="person">
+                                <div class="name">${pair.p1.name}</div>
+                                <div class="info">${pair.p1.zodiac}띠 (${pair.p1.year}년생)</div>
+                            </div>
+                            <div class="heart">❤️</div>
+                            <div class="person">
+                                <div class="name">${pair.p2.name}</div>
+                                <div class="info">${pair.p2.zodiac}띠 (${pair.p2.year}년gen)</div>
+                            </div>
+                        </div>
+                        <div class="score-container">
+                            <div class="score">궁합 지수: ${pair.score}점</div>
+                            <div class="comment">${getComment(pair.score)}</div>
+                        </div>
+                    `;
+                    resultsBox.appendChild(card);
+                }, index * 150); // 순차적으로 뿅뿅 나타나는 애니메이션 효과
+            });
+        }
+
+        // 페이지 로드 시 기본 목록 보여주기 위해 임시 자동 실행 원하면 아래 주석 해제
+        // window.onload = startMatching;
+    </script>
+</body>
+</html>
